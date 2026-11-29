@@ -115,7 +115,7 @@ class InAppNotificationController extends Controller
         abort_if($user === null, 401);
 
         return $model::query()
-            ->whereMorphedTo('notifiable', $user)
+            ->forNotifiable($user)
             ->visibleInScope(InAppManager::resolveScope($user));
     }
 

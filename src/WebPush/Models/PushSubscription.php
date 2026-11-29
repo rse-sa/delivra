@@ -41,7 +41,21 @@ class PushSubscription extends Model
 
     public function subscribable(): MorphTo
     {
-        return $this->morphTo();
+        return $this->morphTo('subscribable', ownerKey: static::ownerKeyName());
+    }
+
+    /**
+     * The owner attribute stored in subscribable_id. Null means the primary key.
+     * Set it when primary keys differ between copies of the database, e.g. to a uuid column.
+     */
+    public static function ownerKeyName(): ?string
+    {
+        return config('delivra.webpush.subscriptions.owner_key') ?: null;
+    }
+
+    public static function ownerKeyOf(Model $owner): mixed
+    {
+        return $owner->getAttribute(static::ownerKeyName() ?? $owner->getKeyName());
     }
 
     public static function findByEndpoint(string $endpoint): ?static

@@ -93,7 +93,7 @@ class InAppFake extends InAppManager
     protected function sentTo(Model $notifiable, ?Closure $callback): Collection
     {
         return $this->sent(fn (InAppMessage $message, InAppNotification $notification) => $notification->notifiable_type === $notifiable->getMorphClass()
-            && (string) $notification->notifiable_id === (string) $notifiable->getKey()
+            && (string) $notification->notifiable_id === (string) $notification::ownerKeyOf($notifiable)
             && ($callback === null || $callback($message, $notification)));
     }
 }

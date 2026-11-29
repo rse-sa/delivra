@@ -17,7 +17,9 @@ trait HasInAppNotifications
 {
     public function inAppNotifications(): MorphMany
     {
-        return $this->morphMany(static::inAppNotificationModel(), 'notifiable')->latest()->orderByDesc('id');
+        $model = static::inAppNotificationModel();
+
+        return $this->morphMany($model, 'notifiable', localKey: $model::ownerKeyName())->latest()->orderByDesc('id');
     }
 
     public function unreadInAppNotifications(): MorphMany

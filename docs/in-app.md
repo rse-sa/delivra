@@ -37,6 +37,7 @@ All options are under `delivra.in_app` in `config/delivra.php`.
 | `table` | `in_app_notifications` | Table name. |
 | `connection` | `null` | Database connection. |
 | `morph_key` | `null` | Key type of the receivers: `int`, `uuid` or `ulid`. Null follows `Schema::morphUsingUuids()` or `morphUsingUlids()`. |
+| `owner_key` | `null` | Receiver attribute stored in `notifiable_id`. Null uses the primary key. |
 | `date_format` | `j F Y` | Format for `InApp::date()`. |
 | `datetime_format` | `j F Y, g:i a` | Format for `InApp::datetime()`. |
 | `prune_after_days` | `null` | Age at which `model:prune` deletes rows. Null keeps every row. |
@@ -45,6 +46,17 @@ All options are under `delivra.in_app` in `config/delivra.php`.
 | `routes.*` | off | See [JSON routes](#json-routes). |
 
 `morph_key` sets only the receiver columns. The subject, causer and scope columns hold string ids, so they take models with int, uuid or ulid keys.
+
+### Owner key
+
+Some apps copy rows between two databases, and the copies give the same user different int ids. Point the rows to a stable column instead, such as `uuid`:
+
+```php
+'morph_key' => 'uuid', // column type, set before you migrate
+'owner_key' => 'uuid', // attribute read from the receiver
+```
+
+The channel, the trait relations, the JSON routes and `InApp::fake()` all use `owner_key`. One value covers every receiver type in the table, so each one needs that attribute. Broadcast channel names keep the primary key, as Laravel's own channels do.
 
 ## Sending
 

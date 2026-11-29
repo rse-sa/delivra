@@ -194,6 +194,10 @@ return [
             // Key type of the models that own subscriptions: int, uuid or ulid.
             // Null follows Schema::morphUsingUuids() or morphUsingUlids(), integers otherwise.
             'morph_key' => env('DELIVRA_WEBPUSH_MORPH_KEY'),
+
+            // Owner attribute stored in subscribable_id. Null uses the primary key.
+            // Set it (e.g. 'uuid') when primary keys differ between synced databases. morph_key must match its type.
+            'owner_key' => env('DELIVRA_WEBPUSH_OWNER_KEY'),
         ],
     ],
 
@@ -218,6 +222,11 @@ return [
         // Key type of the receivers: int, uuid or ulid. Null follows Schema::morphUsingUuids() or
         // morphUsingUlids(), integers otherwise. Subject, causer and scope take any key type.
         'morph_key' => env('DELIVRA_IN_APP_MORPH_KEY'),
+
+        // Receiver attribute stored in notifiable_id. Null uses the primary key.
+        // Set it (e.g. 'uuid') when primary keys differ between synced databases. morph_key must match its type.
+        // Broadcast channel names keep the primary key, as Laravel's own channels do.
+        'owner_key' => env('DELIVRA_IN_APP_OWNER_KEY'),
 
         // Carbon translatedFormat() formats for InApp::date() and InApp::datetime().
         'date_format'     => 'j F Y',

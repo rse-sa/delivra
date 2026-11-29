@@ -44,7 +44,27 @@ class InAppNotification extends Model
 
     public function notifiable(): MorphTo
     {
-        return $this->morphTo();
+        return $this->morphTo('notifiable', ownerKey: static::ownerKeyName());
+    }
+
+    /**
+     * The receiver attribute stored in notifiable_id. Null means the primary key.
+     * Set it when primary keys differ between copies of the database, e.g. to a uuid column.
+     */
+    public static function ownerKeyName(): ?string
+    {
+        return config('delivra.in_app.owner_key') ?: null;
+    }
+
+    public static function ownerKeyOf(Model $notifiable): mixed
+    {
+        return $notifiable->getAttribute(static::ownerKeyName() ?? $notifiable->getKeyName());
+    }
+
+    public function scopeForNotifiable(Builder $query, Model $notifiable): void
+    {
+        $query->where('notifiable_type', $notifiable->getMorphClass())
+            ->where('notifiable_id', static::ownerKeyOf($notifiable));
     }
 
     /**

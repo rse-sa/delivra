@@ -106,7 +106,7 @@ class InAppManager
 
         $payload   = $message->toArray();
         $body      = $message->description();
-        $recipient = $notifiable->getMorphClass() . ':' . $notifiable->getKey();
+        $recipient = $notifiable->getMorphClass() . ':' . ($this->config['model'] ?? InAppNotification::class)::ownerKeyOf($notifiable);
 
         // halt mode: a listener returning false cancels, as on every delivra channel
         if (event(new DelivraMessageSending('in_app', $recipient, $body, $payload, null, null, $notifiable, $notification, $message), [], true) === false) {

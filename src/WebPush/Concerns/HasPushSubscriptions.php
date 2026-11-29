@@ -15,7 +15,9 @@ trait HasPushSubscriptions
 {
     public function pushSubscriptions(): MorphMany
     {
-        return $this->morphMany(static::pushSubscriptionModel(), 'subscribable');
+        $model = static::pushSubscriptionModel();
+
+        return $this->morphMany($model, 'subscribable', localKey: $model::ownerKeyName());
     }
 
     /**
@@ -43,7 +45,7 @@ trait HasPushSubscriptions
 
     public function ownsPushSubscription(Model $subscription): bool
     {
-        return (string) $subscription->subscribable_id === (string) $this->getKey()
+        return (string) $subscription->subscribable_id === (string) $subscription::ownerKeyOf($this)
             && $subscription->subscribable_type === $this->getMorphClass();
     }
 

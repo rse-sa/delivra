@@ -72,6 +72,7 @@ All options live under `webpush` in `config/delivra.php`:
 | `subscriptions.table` | `push_subscriptions` | Table for the model and the migration. |
 | `subscriptions.connection` | `null` | Database connection for both. |
 | `subscriptions.morph_key` | `null` | Key type of the owner models for the migration: `int`, `uuid` or `ulid`. |
+| `subscriptions.owner_key` | `null` | Owner attribute stored in `subscribable_id`. Null uses the primary key. |
 
 Your published config replaces the whole `webpush` block. Copy every key you need into it.
 
@@ -89,6 +90,8 @@ php artisan migrate
 ```
 
 The table has `endpoint`, `public_key`, `auth_token` and `content_encoding`, plus a `subscribable` morph. Set `subscriptions.morph_key` to `uuid` or `ulid` before you migrate when your users have those keys. With `null`, the column follows `Schema::morphUsingUuids()` or `Schema::morphUsingUlids()`. Without either, it holds integers.
+
+When two synced databases give the same user different int ids, store a stable column instead. Set `subscriptions.morph_key` to its type and `subscriptions.owner_key` to its name, for example `uuid` and `uuid`. The trait relations, `updatePushSubscription()` and `ownsPushSubscription()` then use that column.
 
 Add the trait to the notifiable model:
 
