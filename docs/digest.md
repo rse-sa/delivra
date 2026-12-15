@@ -133,6 +133,8 @@ Digest::frequencyUsing(fn (object $user, ?string $category) => $category === nul
     || app(NotificationPreferences::class)->allows($user, $category, 'email') ? null : 'off');
 ```
 
+An app that turned on notification preferences in `renewablesys/lm-support` needs no hook. That package registers one with each user's timing. See its `docs/notification-preferences.md`.
+
 ## The email
 
 One email has every due line of the receiver, grouped by category and newest first. Lines without a labelled category go under "Other". Its language is the receiver's `preferredLocale()` (`HasLocalePreference`), then the app locale.
