@@ -10,6 +10,7 @@ Delivra is a developer-friendly, multichannel Laravel notification package that 
 - **Push Notifications (FCM)**: Firebase HTTP v1 for Android, iOS and web, many projects, topics, invalid-token events and a test fake
 - **Web Push (VAPID)**: Browser push without Firebase, subscription storage, expired-subscription events and a test fake
 - **In-App Notifications**: Bell notifications rendered in the reader's locale, with buttons, icons, colors, tenant scope, JSON routes and a test fake
+- **Digest Emails**: Many notifications in one email, hourly, daily or weekly, without the lines already read in the bell
 - **Hybrid Exception Strategy**: Single recipient throws immediately; batch sends all then throws with details
 - **HTTP Timeouts**: Configurable timeouts and retries prevent hanging requests
 - **Rich Response Objects**: Get message IDs, timestamps, and full API responses
@@ -459,6 +460,47 @@ Features:
 - Read, unread, archive and delete, from the model, the notifiable trait or optional JSON routes.
 - An event for each new row, with optional broadcasting for real-time bells.
 - `InApp::fake()` for tests, and `MassPrunable` for old rows.
+
+## Digest emails
+
+A digest puts many notifications in one email, sent hourly, daily, weekly, or some minutes after the first one. List `digest` in `via()` in place of `mail`.
+
+The full guide is in [docs/digest.md](docs/digest.md).
+
+```bash
+php artisan vendor:publish --tag=delivra-digest-migrations
+php artisan migrate
+```
+
+```php
+// routes/console.php
+Schedule::command('delivra:digest-send')->everyFiveMinutes()->withoutOverlapping();
+```
+
+```php
+use RSE\Delivra\Digest\Messages\DigestMessage;
+
+public function via(object $notifiable): array
+{
+    return ['digest', 'in_app'];
+}
+
+public function toDigest(User $user): DigestMessage
+{
+    return DigestMessage::make('notifications.document.expiring', ['document' => $this->document->title])
+        ->category('expiry')
+        ->subject($this->document)
+        ->route('documents.show', ['document' => $this->document]);
+}
+```
+
+Features:
+
+- Timing per category in the config, and `Digest::frequencyUsing()` for each user's own choice.
+- Lines the user already read in the bell are left out.
+- The email uses your app's mail template, in the reader's language and timezone.
+- A failed email is tried again for 24 hours.
+- `Digest::fake()` for tests.
 
 ## Laravel Notifications
 

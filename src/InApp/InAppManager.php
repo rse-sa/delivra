@@ -132,9 +132,33 @@ class InAppManager
      */
     public function store(InAppNotification $notification, InAppMessage $message): InAppNotification
     {
-        $notification->save();
+        if (! $message->isReplacing()) {
+            $notification->save();
+
+            return $notification;
+        }
+
+        $notification->getConnection()->transaction(function () use ($notification) {
+            $this->deleteReplaced($notification);
+
+            $notification->save();
+        });
 
         return $notification;
+    }
+
+    /**
+     * One by one, so an app that listens to the model sees each delete.
+     */
+    protected function deleteReplaced(InAppNotification $notification): void
+    {
+        $notification->newQuery()
+            ->where($notification->only([
+                'notifiable_type', 'notifiable_id', 'type', 'category', 'subject_type', 'subject_id', 'scope_type', 'scope_id',
+            ]))
+            ->withoutArchived()
+            ->get()
+            ->each->delete();
     }
 
     public function newNotification(Model $notifiable, InAppMessage $message, array $payload, ?Model $scope, ?Notification $notification = null): InAppNotification

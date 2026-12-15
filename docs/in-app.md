@@ -132,6 +132,7 @@ InApp::send($user, InAppMessage::make('notifications.welcome.title', ['name' => 
 | `scope($model)`, `withoutScope()` | The tenant. See [Tenant scope](#tenant-scope). |
 | `url($url)`, `route($name, $params)` | The main link, opened when the row is clicked. |
 | `button($label, $configure, $labelParams)`, `buttons(...)` | Buttons, see below. |
+| `replaces()` | Deletes the receiver's earlier rows with the same class, category, subject and scope, read or not. Archived rows stay. Needs a subject. |
 | `data($array)` | Free data for the UI. Repeated calls merge. JSON-safe values only. |
 | `when()`, `unless()` | From Laravel's `Conditionable`. |
 
@@ -377,7 +378,8 @@ public function shouldSend(object $notifiable, string $channel): bool
 ```php
 // a listener for all notifications
 Event::listen(function (NotificationSending $event) {
-    return ! $event->notifiable->hasMuted($event->notification::class, $event->channel);
+    // null allows. true would stop the listeners after this one
+    return $event->notifiable->hasMuted($event->notification::class, $event->channel) ? false : null;
 });
 ```
 

@@ -4,6 +4,9 @@ namespace RSE\Delivra;
 
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\ServiceProvider;
+use RSE\Delivra\Digest\Channels\DigestChannel;
+use RSE\Delivra\Digest\Console\SendCommand as DigestSendCommand;
+use RSE\Delivra\Digest\DigestManager;
 use RSE\Delivra\Fcm\Channels\FcmChannel;
 use RSE\Delivra\Fcm\Console\TestCommand as FcmTestCommand;
 use RSE\Delivra\Fcm\FcmManager;
@@ -64,6 +67,13 @@ class DelivraServiceProvider extends ServiceProvider
 
         $this->app->alias('delivra-in-app', InAppManager::class);
 
+        $this->app->singleton('delivra-digest', function ($app) {
+            // null in an app whose config was cached before this key existed
+            return new DigestManager($app->make('config')->get('delivra.digest') ?? []);
+        });
+
+        $this->app->alias('delivra-digest', DigestManager::class);
+
         $this->app->bind(WebhookHandler::class, function ($app) {
             return new WebhookHandler(
                 $app->make('delivra-whatsapp'),
@@ -75,6 +85,7 @@ class DelivraServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadTranslationsFrom(__DIR__ . '/../lang', 'delivra');
+        $this->loadViewsFrom(__DIR__ . '/../resources/views', 'delivra');
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
@@ -101,6 +112,14 @@ class DelivraServiceProvider extends ServiceProvider
                 __DIR__ . '/../stubs/create_in_app_notifications_table.php.stub' => database_path('migrations/' . date('Y_m_d_His') . '_create_in_app_notifications_table.php'),
             ], 'delivra-in-app-migrations');
 
+            $this->publishes([
+                __DIR__ . '/../stubs/create_notification_digest_items_table.php.stub' => database_path('migrations/' . date('Y_m_d_His') . '_create_notification_digest_items_table.php'),
+            ], 'delivra-digest-migrations');
+
+            $this->publishes([
+                __DIR__ . '/../resources/views/digest' => resource_path('views/vendor/delivra/digest'),
+            ], 'delivra-digest-views');
+
             $this->commands([
                 ListTemplatesCommand::class,
                 MakeTemplateCommand::class,
@@ -108,6 +127,7 @@ class DelivraServiceProvider extends ServiceProvider
                 WebPushVapidCommand::class,
                 TelegramWebhookCommand::class,
                 TelegramPollCommand::class,
+                DigestSendCommand::class,
             ]);
         }
 
@@ -151,6 +171,12 @@ class DelivraServiceProvider extends ServiceProvider
             if ($name = config('delivra.in_app.channel')) {
                 $manager->extend($name, function () {
                     return new InAppChannel;
+                });
+            }
+
+            if ($name = config('delivra.digest.channel', 'digest')) {
+                $manager->extend($name, function () {
+                    return new DigestChannel;
                 });
             }
         });

@@ -45,6 +45,8 @@ class InAppMessage implements Arrayable, JsonSerializable
     // true after scope() or withoutScope(): the scope resolver is skipped
     protected bool $scopeChosen = false;
 
+    protected bool $replacing = false;
+
     /** @var list<InAppButton> */
     protected array $buttons = [];
 
@@ -140,6 +142,17 @@ class InAppMessage implements Arrayable, JsonSerializable
     }
 
     /**
+     * Take the place of the receiver's earlier rows with the same class, category, subject and scope.
+     * Archived rows stay.
+     */
+    public function replaces(bool $replaces = true): static
+    {
+        $this->replacing = $replaces;
+
+        return $this;
+    }
+
+    /**
      * Add a button. The closure gets the InAppButton to set its link, color and the rest.
      *
      * @param  (Closure(InAppButton): mixed)|null  $configure
@@ -211,6 +224,11 @@ class InAppMessage implements Arrayable, JsonSerializable
         return $this->scopeChosen;
     }
 
+    public function isReplacing(): bool
+    {
+        return $this->replacing;
+    }
+
     /**
      * @return list<InAppButton>
      */
@@ -244,6 +262,10 @@ class InAppMessage implements Arrayable, JsonSerializable
     {
         if ($this->title === null) {
             throw new InvalidMessageException('An in-app notification needs a title.');
+        }
+
+        if ($this->replacing && $this->subject === null) {
+            throw new InvalidMessageException('An in-app notification needs a subject() to use replaces().');
         }
 
         $keys = [];

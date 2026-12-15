@@ -252,6 +252,54 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Digest Emails
+    |--------------------------------------------------------------------------
+    |
+    | One email with many notifications. List "digest" in via() in place of
+    | "mail". Publish the migration with
+    | php artisan vendor:publish --tag=delivra-digest-migrations
+    | and schedule delivra:digest-send, Delivra schedules nothing.
+    */
+
+    'digest' => [
+        // Notification channel name. Null skips registration, via() can still use DigestChannel::class.
+        'channel' => env('DELIVRA_DIGEST_CHANNEL', 'digest'),
+
+        'model'      => RSE\Delivra\Digest\Models\DigestItem::class,
+        'table'      => 'notification_digest_items',
+        'connection' => null,
+
+        // now, hourly, daily, weekly, or a number of minutes. For categories without their own.
+        'frequency' => 'daily',
+
+        // 'expiry' => ['label' => 'notifications.categories.expiry', 'frequency' => 'weekly'],
+        'categories' => [],
+
+        // Daily and weekly digests, in the receiver's timezone (InApp::timezoneUsing()).
+        'time'    => '08:00',
+        'weekday' => 'sunday',
+
+        // Leave out lines the user already read or archived in the bell.
+        'skip_read' => true,
+
+        // Lines shown in one email. The rest is counted, not shown.
+        'max_items' => 50,
+
+        'retry_minutes'       => 10,
+        'give_up_after_hours' => 24,
+
+        // Extend it to change the email or to add a channel.
+        'notification' => RSE\Delivra\Digest\Notifications\DigestNotification::class,
+
+        // Color of the line titles that link somewhere. Use your brand color.
+        'color' => '#1D4ED8',
+
+        // Route name of the app's notifications page, for a button in the email.
+        'inbox_route' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | HTTP Client Configuration
     |--------------------------------------------------------------------------
     |
