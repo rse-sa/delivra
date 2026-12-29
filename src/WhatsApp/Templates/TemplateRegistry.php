@@ -6,12 +6,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use RSE\Delivra\Exceptions\WhatsApp\ApiErrorException;
 use RSE\Delivra\Exceptions\WhatsApp\TemplateValidationException;
-use RSE\Delivra\Exceptions\WhatsApp\WhatsAppException;
 use RSE\Delivra\WhatsApp\Account;
 use RSE\Delivra\WhatsApp\Messages\TemplateMessage;
 
 /**
- * Reads the account's templates from Meta, cached.
+ * Reads the account's templates from Meta, cached, and creates new ones.
  */
 class TemplateRegistry
 {
@@ -44,6 +43,26 @@ class TemplateRegistry
         return $this->all()->first(
             fn (TemplateDefinition $template) => $template->name === $name && ($language === null || $template->language === $language)
         );
+    }
+
+    /**
+     * Send a new template to Meta for review, in the format of the message_templates API.
+     *
+     * @param  array{name: string, language: string, category?: string, components?: array}  $template
+     *
+     * @throws ApiErrorException Meta refused it at once
+     */
+    public function create(array $template): TemplateDefinition
+    {
+        $response = $this->account->http()->post($this->account->requireBusinessAccountId() . '/message_templates', $template);
+
+        if ($response->failed()) {
+            throw ApiErrorException::fromResponse($response);
+        }
+
+        Cache::forget($this->cacheKey());
+
+        return TemplateDefinition::fromArray(($response->json() ?? []) + $template);
     }
 
     /**
@@ -114,15 +133,9 @@ class TemplateRegistry
      */
     protected function fetch(): array
     {
-        $businessAccountId = $this->account->businessAccountId();
-
-        if (! $businessAccountId) {
-            throw new WhatsAppException("WhatsApp business_account_id is missing for account [{$this->account->name}].");
-        }
-
         $templates = [];
-        $url       = "{$businessAccountId}/message_templates";
-        $query     = ['fields' => 'id,name,language,status,category,parameter_format,components', 'limit' => 100];
+        $url       = "{$this->account->requireBusinessAccountId()}/message_templates";
+        $query     = ['fields' => 'id,name,language,status,category,rejected_reason,parameter_format,components', 'limit' => 100];
 
         while ($url) {
             $response = $this->account->http()->get($url, $query);

@@ -5,6 +5,7 @@ namespace RSE\Delivra\WhatsApp;
 use finfo;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -38,6 +39,14 @@ class Account
     public function from(string $number): static
     {
         return new static($this->manager, $this->name, $this->config, $number);
+    }
+
+    /**
+     * Same account, but a request that lost its connection is not repeated: Meta may have done the work already.
+     */
+    public function withoutRetries(): static
+    {
+        return new static($this->manager, $this->name, ['retries' => 1] + $this->config, $this->number);
     }
 
     public function hasExplicitNumber(): bool
@@ -98,7 +107,7 @@ class Account
             ->timeout(config('delivra.http.timeout', 10))
             ->connectTimeout(config('delivra.http.connect_timeout', 5))
             ->retry(
-                config('delivra.http.retries', 3),
+                $this->config['retries'] ?? config('delivra.http.retries', 3),
                 config('delivra.http.retry_delay', 100),
                 fn ($exception) => $exception instanceof ConnectionException,
                 throw: false,
@@ -113,6 +122,50 @@ class Account
     public function send(Message|Template $message): WhatsAppResponse|WhatsAppBatchResponse|null
     {
         return (new PendingWhatsApp($this->manager, $this))->send($message);
+    }
+
+    /**
+     * Let the app of the token receive the webhooks of this business account.
+     */
+    public function subscribe(): void
+    {
+        $this->request('post', $this->requireBusinessAccountId() . '/subscribed_apps');
+    }
+
+    /**
+     * Stop the webhooks for the app of the token. Other apps of the account stay subscribed.
+     */
+    public function unsubscribe(): void
+    {
+        $this->request('delete', $this->requireBusinessAccountId() . '/subscribed_apps');
+    }
+
+    /**
+     * Register the number for the Cloud API. The PIN is its two-step verification: a new one is set, an existing one
+     * must match. Meta allows 10 tries in 72 hours.
+     */
+    public function register(string $pin): void
+    {
+        $this->request('post', $this->phoneNumberId() . '/register', ['messaging_product' => 'whatsapp', 'pin' => $pin]);
+    }
+
+    public function requireBusinessAccountId(): string
+    {
+        return $this->businessAccountId() ?: throw new WhatsAppException("WhatsApp business_account_id is missing for account [{$this->name}].");
+    }
+
+    /**
+     * @throws ApiErrorException
+     */
+    protected function request(string $method, string $path, array $data = []): Response
+    {
+        $response = $this->http()->{$method}($path, $data);
+
+        if ($response->failed()) {
+            throw ApiErrorException::fromResponse($response);
+        }
+
+        return $response;
     }
 
     /**

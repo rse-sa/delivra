@@ -15,6 +15,7 @@ class TemplateDefinition
         public readonly ?string $id = null,
         public readonly ?string $parameterFormat = null,
         public readonly array $components = [],
+        public readonly ?string $rejectedReason = null,
     ) {}
 
     public static function fromArray(array $data): static
@@ -27,6 +28,7 @@ class TemplateDefinition
             id: $data['id'] ?? null,
             parameterFormat: $data['parameter_format'] ?? null,
             components: $data['components'] ?? [],
+            rejectedReason: $data['rejected_reason'] ?? null,
         );
     }
 
@@ -131,6 +133,7 @@ class TemplateDefinition
             'id'               => $this->id,
             'parameter_format' => $this->parameterFormat,
             'components'       => $this->components,
+            'rejected_reason'  => $this->rejectedReason,
         ];
     }
 }

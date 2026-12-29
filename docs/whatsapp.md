@@ -10,6 +10,7 @@ Delivra sends WhatsApp messages through the Meta WhatsApp Cloud API (WhatsApp Bu
 - [Class based templates](#class-based-templates)
 - [Template aliases](#template-aliases)
 - [Template validation and the registry](#template-validation-and-the-registry)
+- [Setting up an account](#setting-up-an-account)
 - [Artisan commands](#artisan-commands)
 - [Session messages](#session-messages)
 - [Read receipts and media](#read-receipts-and-media)
@@ -455,6 +456,9 @@ The registry reads an account's templates from Meta:
 $templates = whatsapp()->templates()->all();                 // Collection of TemplateDefinition
 $templates = whatsapp()->account('sales')->templates()->refresh();
 $template  = whatsapp()->templates()->find('order_ready', 'ar');
+
+// send a new template for review, in the format of Meta's message_templates API
+$template  = whatsapp()->templates()->create(['name' => 'order_ready', 'language' => 'ar', 'category' => 'UTILITY', 'components' => [...]]);
 ```
 
 `TemplateDefinition` has these members:
@@ -462,6 +466,7 @@ $template  = whatsapp()->templates()->find('order_ready', 'ar');
 | Member | Returns |
 |---|---|
 | `name`, `language`, `status`, `category`, `id`, `components` | Raw values from Meta. |
+| `rejectedReason` | Meta's reason for a rejection, or `NONE`. |
 | `isApproved()` | `true` when the status is `APPROVED`. |
 | `bodyText()` | Body text with placeholders. |
 | `bodyVariables()` | Variable names in order, for example `['name', 'id']` or `['1', '2']`. |
@@ -469,6 +474,23 @@ $template  = whatsapp()->templates()->find('order_ready', 'ar');
 | `headerFormat()` | `TEXT`, `IMAGE`, `VIDEO`, `DOCUMENT`, `LOCATION` or `null`. |
 | `headerNeedsParameter()` | `true` when the header needs a value. |
 | `buttons()` | List of `index`, `type`, `text`, `url`, `needs_parameter`. |
+
+## Setting up an account
+
+For an account that a client connected with Embedded Signup:
+
+```php
+$account = whatsapp()->account('sales');
+
+$account->subscribe();          // our app gets the webhooks of this business account
+$account->register('123456');   // the PIN of the two-step verification. Meta allows 10 tries in 72 hours
+$account->unsubscribe();        // only our app, other apps stay
+
+// a lost connection is not repeated, because Meta may have done the work already
+$account->withoutRetries()->to($mobile)->send($message);
+```
+
+A refused call throws `ApiErrorException` with Meta's code.
 
 ## Artisan commands
 
