@@ -77,6 +77,21 @@ class AccountSetupTest extends TestCase
         $this->assertSame(3, $attemptsOf($account));
     }
 
+    public function test_waits_longer_for_a_registration_than_for_other_calls(): void
+    {
+        $seconds = [];
+        Http::fake(function (Request $request, array $options) use (&$seconds) {
+            $seconds[] = $options['timeout'];
+
+            return Http::response(['success' => true]);
+        });
+
+        whatsapp()->account()->subscribe();
+        whatsapp()->account()->withoutRetries()->register('123456');
+
+        $this->assertSame([10, 60], $seconds);
+    }
+
     public function test_creates_a_template_and_reads_the_list_again(): void
     {
         $template = ['name' => 'order_ready', 'language' => 'ar', 'category' => 'UTILITY', 'components' => [['type' => 'BODY', 'text' => 'Hi']]];

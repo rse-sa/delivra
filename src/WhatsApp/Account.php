@@ -21,6 +21,9 @@ use SplFileInfo;
  */
 class Account
 {
+    /** Meta can need more than 10 seconds to register a number, and it registers it also when nobody waits. */
+    protected const REGISTER_TIMEOUT = 60;
+
     protected ?TemplateRegistry $templates = null;
 
     /**
@@ -146,7 +149,7 @@ class Account
      */
     public function register(string $pin): void
     {
-        $this->request('post', $this->phoneNumberId() . '/register', ['messaging_product' => 'whatsapp', 'pin' => $pin]);
+        $this->request('post', $this->phoneNumberId() . '/register', ['messaging_product' => 'whatsapp', 'pin' => $pin], static::REGISTER_TIMEOUT);
     }
 
     public function requireBusinessAccountId(): string
@@ -157,9 +160,10 @@ class Account
     /**
      * @throws ApiErrorException
      */
-    protected function request(string $method, string $path, array $data = []): Response
+    protected function request(string $method, string $path, array $data = [], ?int $timeout = null): Response
     {
-        $response = $this->http()->{$method}($path, $data);
+        $http     = $this->http();
+        $response = ($timeout ? $http->timeout($timeout) : $http)->{$method}($path, $data);
 
         if ($response->failed()) {
             throw ApiErrorException::fromResponse($response);
